@@ -1,0 +1,34 @@
+name: Build Metalio 4 Plus
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install -U platformio
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+
+      - name: Compile Firmware
+        run: pio run -e metalio_eink4_plus
+
+      - name: Upload Firmware Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: metalio-4-plus-firmware
+          path: .pio/build/metalio_eink4_plus/*.bin
