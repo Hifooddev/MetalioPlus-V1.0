@@ -15,7 +15,7 @@ jobs:
       - name: Download freeink-sdk
         run: |
           rm -rf freeink-sdk
-          git clone --depth 1 URL_FREEINK_SDK freeink-sdk
+          git clone --depth 1 https://github.com/0x1abin/freeink-sdk.git freeink-sdk
 
       - name: Set up Python
         uses: actions/setup-python@v5
