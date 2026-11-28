@@ -23,7 +23,7 @@ jobs:
           python-version: '3.11'
 
       - name: Install dependencies
-        run: pip install --break-system-packages -U platformio
+        run: pip install --break-system-packages -U platformio rcssmin rjsmin
 
       - name: Compile Firmware
         run: |
