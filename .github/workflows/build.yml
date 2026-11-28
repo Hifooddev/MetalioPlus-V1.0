@@ -11,8 +11,11 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          submodules: recursive
+
+      - name: Download freeink-sdk
+        run: |
+          rm -rf freeink-sdk
+          git clone --depth 1 https://github.com/0x1abin/freeink-sdk.git freeink-sdk
 
       - name: Set up Python
         uses: actions/setup-python@v5
