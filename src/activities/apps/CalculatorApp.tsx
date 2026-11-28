@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { ButtonHints, PageHeader, StatusBar } from '../../components/EInkChrome';
 import { CrossPointSettings, LogicalButton } from '../../types';
+import { useButtonEvent } from '../../utils/useButtonEvent';
 
 interface CalculatorAppProps {
   settings: CrossPointSettings;
@@ -103,16 +104,14 @@ export const CalculatorApp: React.FC<CalculatorAppProps> = ({
     [acc, op, display, resetNext]
   );
 
-  useEffect(() => {
-    if (!lastButtonEvent) return;
-    const { btn } = lastButtonEvent;
+  useButtonEvent(lastButtonEvent, (btn) => {
     if (btn === 'Back') onBack();
     else if (btn === 'Left') setCursor((c) => (c + 19) % 20);
     else if (btn === 'Right') setCursor((c) => (c + 1) % 20);
     else if (btn === 'Up') setCursor((c) => (c + 16) % 20);
     else if (btn === 'Down') setCursor((c) => (c + 4) % 20);
     else if (btn === 'Confirm') pressKey(KEYS[cursor]);
-  }, [lastButtonEvent, cursor, onBack, pressKey]);
+  });
 
   return (
     <>

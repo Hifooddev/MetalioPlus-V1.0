@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { ButtonHints, PageHeader, StatusBar } from '../../components/EInkChrome';
 import { CrossPointSettings, LogicalButton } from '../../types';
+import { useButtonEvent } from '../../utils/useButtonEvent';
 
 interface SudokuAppProps {
   settings: CrossPointSettings;
@@ -66,9 +67,7 @@ export const SudokuApp: React.FC<SudokuAppProps> = ({
     setBoard(g.puzzle.map((r) => [...r]));
   };
 
-  useEffect(() => {
-    if (!lastButtonEvent) return;
-    const { btn } = lastButtonEvent;
+  useButtonEvent(lastButtonEvent, (btn) => {
     if (btn === 'Back') onBack();
     else if (btn === 'Up') setCursor(([r, c]) => [(r + 8) % 9, c]);
     else if (btn === 'Down') setCursor(([r, c]) => [(r + 1) % 9, c]);

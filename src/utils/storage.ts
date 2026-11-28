@@ -29,6 +29,7 @@ export const DEFAULT_SETTINGS: CrossPointSettings = {
   menuBarPosition: 'bottom',
   orientation: 'portrait',
   screenInverted: false,
+  frontLight: 80,
   sleepScreen: 'slideshow',
   deepSleepIntervalSec: 30,
   slideshowFolder: 'Nature & Zen',
@@ -46,10 +47,15 @@ export const DEFAULT_SETTINGS: CrossPointSettings = {
   statusBarProgress: 'book',
   frontButtonLayout: 'back-confirm-left-right',
   sideButtonLayout: 'prev-next',
+  libraryViewMode: 'list',
   showFileExtensions: true,
   soundFeedback: 'medium',
+  volumeLevel: 60,
   dailyGoalMinutes: 30,
   hiddenApps: [],
+  wifiEnabled: true,
+  wifiSsid: 'CrossMux-5G',
+  wifiSavedSsids: ['CrossMux-5G'],
 };
 
 export function dateKeyFor(date: Date = new Date()): string {

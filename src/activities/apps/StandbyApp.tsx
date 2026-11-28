@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ButtonHints, StatusBar } from '../../components/EInkChrome';
 import { CrossPointSettings, LogicalButton } from '../../types';
 import { computeChineseAlmanac, getMonthCalendarGrid } from '../../utils/almanac';
+import { useButtonEvent } from '../../utils/useButtonEvent';
 
 interface StandbyAppProps {
   settings: CrossPointSettings;
@@ -27,7 +28,16 @@ export const StandbyApp: React.FC<StandbyAppProps> = ({
   const [selectedDate, setSelectedDate] = useState(() => new Date());
 
   useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), 5000);
+    const id = window.setInterval(() => {
+      const d = new Date();
+      setNow((prev) =>
+        prev.getMinutes() === d.getMinutes() &&
+        prev.getHours() === d.getHours() &&
+        prev.getDate() === d.getDate()
+          ? prev
+          : d
+      );
+    }, 5000);
     return () => window.clearInterval(id);
   }, []);
 
@@ -37,9 +47,7 @@ export const StandbyApp: React.FC<StandbyAppProps> = ({
     setViewMonth0(d.getMonth());
   };
 
-  useEffect(() => {
-    if (!lastButtonEvent) return;
-    const { btn } = lastButtonEvent;
+  useButtonEvent(lastButtonEvent, (btn) => {
     if (btn === 'Back') onBack();
     else if (btn === 'Left') {
       setFaceIdx((f) => (f + 2) % 3);
@@ -54,7 +62,8 @@ export const StandbyApp: React.FC<StandbyAppProps> = ({
     }
   });
 
-  const selectedAlmanac = useMemo(() => computeChineseAlmanac(selectedDate), [selectedDate]);
+  const selectedDayKey = `${selectedDate.getFullYear()}-${selectedDate.getMonth()}-${selectedDate.getDate()}`;
+  const selectedAlmanac = useMemo(() => computeChineseAlmanac(selectedDate), [selectedDayKey]);
   const monthGrid = useMemo(() => getMonthCalendarGrid(viewYear, viewMonth0), [viewYear, viewMonth0]);
   const hh = String(now.getHours()).padStart(2, '0');
   const mm = String(now.getMinutes()).padStart(2, '0');

@@ -8,6 +8,8 @@ export type UiTheme = 'metalioplus' | 'lyra' | 'inx' | 'classic';
 
 export type MenuBarPosition = 'top' | 'bottom' | 'left' | 'right';
 
+export type LibraryViewMode = 'list' | 'title' | 'small' | 'large';
+
 export type HighlightColor = 'amber' | 'cyan' | 'green';
 
 export type FontFamily =
@@ -135,6 +137,7 @@ export interface CrossPointSettings {
   menuBarPosition: MenuBarPosition;
   orientation: Orientation;
   screenInverted: boolean;
+  frontLight: number; // 0..100
   sleepScreen: SleepScreenMode;
   deepSleepIntervalSec: DeepSleepIntervalSec;
   slideshowFolder: string;
@@ -155,10 +158,16 @@ export interface CrossPointSettings {
   frontButtonLayout: FrontButtonLayout;
   sideButtonLayout: SideButtonLayout;
   // Library & System
+  libraryViewMode: LibraryViewMode;
   showFileExtensions: boolean;
   soundFeedback: 'off' | 'low' | 'medium' | 'high';
+  volumeLevel: number; // 0..100
   dailyGoalMinutes: number;
   hiddenApps: AppId[];
+  // Wi-Fi
+  wifiEnabled: boolean;
+  wifiSsid: string;
+  wifiSavedSsids: string[];
 }
 
 export interface BookChapter {

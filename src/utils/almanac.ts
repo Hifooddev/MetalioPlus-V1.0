@@ -171,6 +171,18 @@ function julianDayNumber(year: number, month: number, day: number): number {
   );
 }
 
+const LUNAR_FORMATTER: Intl.DateTimeFormat | null = (() => {
+  try {
+    return new Intl.DateTimeFormat('zh-CN-u-ca-chinese', {
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+    });
+  } catch {
+    return null;
+  }
+})();
+
 function extractLunarParts(date: Date): {
   lunarYear: number;
   lunarMonth: number;
@@ -182,12 +194,11 @@ function extractLunarParts(date: Date): {
   let lunarDay = date.getDate();
   let lunarYear = year;
   let isLeap = false;
+  if (!LUNAR_FORMATTER) {
+    return { lunarYear, lunarMonth, lunarDay, isLeap };
+  }
   try {
-    const parts = new Intl.DateTimeFormat('zh-CN-u-ca-chinese', {
-      year: 'numeric',
-      month: 'numeric',
-      day: 'numeric',
-    }).formatToParts(date);
+    const parts = LUNAR_FORMATTER.formatToParts(date);
     for (const p of parts) {
       if ((p.type as string) === 'relatedYear') {
         const parsed = parseInt(p.value, 10);

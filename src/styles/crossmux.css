@@ -66,8 +66,7 @@ input {
   align-items: end;
   padding: 16px 26px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(15, 17, 22, 0.85);
-  backdrop-filter: blur(18px);
+  background: rgba(15, 17, 22, 0.94);
 }
 
 .identity {
@@ -177,8 +176,7 @@ input {
 .readout {
   padding: 20px;
   border-right: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(16, 18, 24, 0.72);
-  backdrop-filter: blur(16px);
+  background: rgba(16, 18, 24, 0.92);
   display: flex;
   flex-direction: column;
   overflow-y: auto;
@@ -345,10 +343,11 @@ input {
   border-radius: 44px;
   background: var(--shell);
   box-shadow:
-    0 32px 80px rgba(0, 0, 0, 0.62),
+    0 24px 60px rgba(0, 0, 0, 0.55),
     inset 0 0 0 2px rgba(255, 255, 255, 0.08);
   transform-origin: top left;
-  transition: background-color 0.2s ease, border-color 0.2s ease;
+  will-change: transform;
+  contain: layout style;
 }
 
 .prototype-lab[data-orientation="portrait"] .device-frame {
@@ -558,9 +557,8 @@ input {
   height: 44px;
   padding: 6px 14px;
   z-index: 12;
-  background: var(--ios-card, rgba(255, 255, 255, 0.72));
+  background: var(--ios-card, rgba(255, 255, 255, 0.9));
   border-bottom: 1px solid rgba(128, 128, 128, 0.16);
-  backdrop-filter: blur(14px);
 }
 
 #prototype-screen[data-menubar="left"] .screen-safe-inner {
@@ -584,9 +582,8 @@ input {
   gap: 8px;
   padding: 12px 6px;
   z-index: 12;
-  background: var(--ios-card, rgba(255, 255, 255, 0.72));
+  background: var(--ios-card, rgba(255, 255, 255, 0.9));
   border-right: 1px solid rgba(128, 128, 128, 0.16);
-  backdrop-filter: blur(14px);
 }
 
 #prototype-screen[data-menubar="right"] .screen-safe-inner {
@@ -610,9 +607,8 @@ input {
   gap: 8px;
   padding: 12px 6px;
   z-index: 12;
-  background: var(--ios-card, rgba(255, 255, 255, 0.72));
+  background: var(--ios-card, rgba(255, 255, 255, 0.9));
   border-left: 1px solid rgba(128, 128, 128, 0.16);
-  backdrop-filter: blur(14px);
 }
 
 #prototype-screen[data-menubar="left"] .cm-hint-btn,
@@ -681,11 +677,9 @@ input {
   gap: 12px;
   padding: 12px 14px;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.65);
+  background: rgba(255, 255, 255, 0.82);
   border: 1px solid rgba(128, 128, 128, 0.18);
-  backdrop-filter: blur(12px);
   cursor: pointer;
-  transition: transform 0.12s ease, background-color 0.12s ease;
 }
 
 #prototype-screen[data-inverted="true"] .cm-row {
@@ -740,10 +734,9 @@ input {
 
 .ios-glass-card {
   border-radius: 22px;
-  background: var(--ios-card, rgba(255, 255, 255, 0.72));
+  background: var(--ios-card, rgba(255, 255, 255, 0.86));
   border: 1px solid var(--ios-card-border, rgba(128, 128, 128, 0.2));
-  backdrop-filter: blur(18px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
 }
 
 /* Physical hardware buttons */

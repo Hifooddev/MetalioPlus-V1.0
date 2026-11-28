@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { ButtonHints, PageHeader, StatusBar } from '../../components/EInkChrome';
 import { CrossPointSettings, LogicalButton } from '../../types';
+import { useButtonEvent } from '../../utils/useButtonEvent';
 
 interface MinesweeperAppProps {
   settings: CrossPointSettings;
@@ -141,9 +142,7 @@ export const MinesweeperApp: React.FC<MinesweeperAppProps> = ({
     setStatus('playing');
   };
 
-  useEffect(() => {
-    if (!lastButtonEvent) return;
-    const { btn } = lastButtonEvent;
+  useButtonEvent(lastButtonEvent, (btn) => {
     if (btn === 'Back') onBack();
     else if (btn === 'Up') setCursor(([r, c]) => [(r - 1 + SIZE) % SIZE, c]);
     else if (btn === 'Down') setCursor(([r, c]) => [(r + 1) % SIZE, c]);
@@ -153,7 +152,7 @@ export const MinesweeperApp: React.FC<MinesweeperAppProps> = ({
       if (status !== 'playing') reset();
       else revealCell(cursor[0], cursor[1]);
     }
-  }, [lastButtonEvent, cursor, status, onBack, revealCell]);
+  });
 
   const flagCount = board.flat().filter((c) => c.flagged).length;
   const isMetalio = settings.uiTheme === 'metalioplus';

@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { ButtonHints, PageHeader, StatusBar } from '../../components/EInkChrome';
 import { CrossPointSettings, LogicalButton } from '../../types';
 import { loadBest2048, saveBest2048 } from '../../utils/storage';
+import { useButtonEvent } from '../../utils/useButtonEvent';
 
 interface Game2048AppProps {
   settings: CrossPointSettings;
@@ -125,15 +126,13 @@ export const Game2048App: React.FC<Game2048AppProps> = ({
     setScore(0);
   };
 
-  useEffect(() => {
-    if (!lastButtonEvent) return;
-    const { btn } = lastButtonEvent;
+  useButtonEvent(lastButtonEvent, (btn) => {
     if (btn === 'Back') onBack();
     else if (btn === 'Confirm') resetGame();
     else if (btn === 'Up' || btn === 'Down' || btn === 'Left' || btn === 'Right') {
       applyMove(btn);
     }
-  }, [lastButtonEvent, onBack, applyMove]);
+  });
 
   const stuck = isGameOver(grid);
 

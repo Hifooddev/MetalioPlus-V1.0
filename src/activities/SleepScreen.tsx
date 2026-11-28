@@ -45,29 +45,38 @@ export const SleepScreen: React.FC<SleepScreenProps> = ({
   const [showControls, setShowControls] = useState(false);
   const [now, setNow] = useState(() => new Date());
   const folderInputRef = useRef<HTMLInputElement>(null);
+  const secondsRef = useRef<number>(settings.deepSleepIntervalSec);
 
   // Reset countdown when interval or folder changes
   useEffect(() => {
+    secondsRef.current = settings.deepSleepIntervalSec;
     setSecondsLeft(settings.deepSleepIntervalSec);
   }, [settings.deepSleepIntervalSec, settings.slideshowFolder]);
 
-  // 1-second tick for slideshow auto-advance and clock
+  // 1-second tick for slideshow auto-advance and minute-level clock update
   useEffect(() => {
     if (settings.sleepScreen !== 'slideshow') return;
     const id = window.setInterval(() => {
-      setNow(new Date());
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          setSlideIdx((idx) => (idx + 1) % Math.max(1, folderImages.length));
-          return settings.deepSleepIntervalSec;
-        }
-        return prev - 1;
-      });
+      const d = new Date();
+      setNow((prev) =>
+        prev.getMinutes() === d.getMinutes() &&
+        prev.getHours() === d.getHours() &&
+        prev.getDate() === d.getDate()
+          ? prev
+          : d
+      );
+      secondsRef.current -= 1;
+      if (secondsRef.current <= 0) {
+        secondsRef.current = settings.deepSleepIntervalSec;
+        setSlideIdx((idx) => (idx + 1) % Math.max(1, folderImages.length));
+      }
+      setSecondsLeft(secondsRef.current);
     }, 1000);
     return () => window.clearInterval(id);
   }, [settings.sleepScreen, settings.deepSleepIntervalSec, folderImages.length]);
 
-  const almanac = useMemo(() => computeChineseAlmanac(now), [now]);
+  const dayKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+  const almanac = useMemo(() => computeChineseAlmanac(now), [dayKey]);
   const hh = String(now.getHours()).padStart(2, '0');
   const mm = String(now.getMinutes()).padStart(2, '0');
 
@@ -171,8 +180,7 @@ export const SleepScreen: React.FC<SleepScreenProps> = ({
                   marginTop: 8,
                   padding: '4px 12px',
                   borderRadius: 999,
-                  background: 'rgba(255,255,255,0.18)',
-                  backdropFilter: 'blur(12px)',
+                  background: 'rgba(18, 22, 30, 0.62)',
                   fontSize: 11.5,
                   fontWeight: 700,
                 }}
@@ -201,9 +209,8 @@ export const SleepScreen: React.FC<SleepScreenProps> = ({
               style={{
                 borderRadius: 20,
                 padding: 12,
-                background: 'rgba(20, 24, 32, 0.86)',
+                background: 'rgba(20, 24, 32, 0.94)',
                 border: '1px solid rgba(255,255,255,0.18)',
-                backdropFilter: 'blur(18px)',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 10,
@@ -284,6 +291,7 @@ export const SleepScreen: React.FC<SleepScreenProps> = ({
                 <button
                   type="button"
                   onClick={() => {
+                    secondsRef.current = settings.deepSleepIntervalSec;
                     setSlideIdx((i) => (i - 1 + folderImages.length) % Math.max(1, folderImages.length));
                     setSecondsLeft(settings.deepSleepIntervalSec);
                   }}
@@ -304,6 +312,7 @@ export const SleepScreen: React.FC<SleepScreenProps> = ({
                 <button
                   type="button"
                   onClick={() => {
+                    secondsRef.current = settings.deepSleepIntervalSec;
                     setSlideIdx((i) => (i + 1) % Math.max(1, folderImages.length));
                     setSecondsLeft(settings.deepSleepIntervalSec);
                   }}

@@ -12,6 +12,7 @@ import {
   VirtualBook,
 } from '../types';
 import { paginateChapter } from '../utils/paginator';
+import { useButtonEvent } from '../utils/useButtonEvent';
 
 interface ReaderActivityProps {
   book: VirtualBook;
@@ -35,7 +36,17 @@ interface ReaderActivityProps {
   onExit: () => void;
 }
 
-type ReaderModal = 'none' | 'menu' | 'chapters' | 'bookmarks' | 'highlights' | 'text-settings' | 'toast';
+type ReaderModal =
+  | 'none'
+  | 'menu'
+  | 'quick-adjust'
+  | 'chapters'
+  | 'bookmarks'
+  | 'highlights'
+  | 'text-settings'
+  | 'toast';
+
+const LINE_HEIGHT_STEPS: CrossPointSettings['lineHeightPercent'][] = [110, 125, 145, 160, 175];
 
 const HIGHLIGHT_BG: Record<HighlightColor, string> = {
   amber: 'rgba(255, 214, 10, 0.42)',
@@ -114,8 +125,8 @@ export const ReaderActivity: React.FC<ReaderActivityProps> = ({
 
   useEffect(() => {
     const id = window.setInterval(() => {
-      onRecordReadingMs(book, 5000, overallPercent, completed);
-    }, 5000);
+      onRecordReadingMs(book, 30000, overallPercent, completed);
+    }, 30000);
     return () => window.clearInterval(id);
   }, [book, overallPercent, completed, onRecordReadingMs]);
 
@@ -343,6 +354,13 @@ export const ReaderActivity: React.FC<ReaderActivityProps> = ({
         showToast('Excerpt clipped to /.crosspoint');
       },
     },
+    {
+      label: 'Display & Front Light (− / +)',
+      action: () => {
+        setMenuSel(0);
+        setModal('quick-adjust');
+      },
+    },
     { label: `Vietnamese Fonts & Text (${currentFont.label})`, action: () => { setMenuSel(0); setModal('text-settings'); } },
     {
       label: 'Force Full Refresh',
@@ -354,10 +372,28 @@ export const ReaderActivity: React.FC<ReaderActivityProps> = ({
     { label: 'Exit to Home', action: onExit },
   ];
 
-  useEffect(() => {
-    if (!lastButtonEvent) return;
-    const { btn } = lastButtonEvent;
+  const frontLightValue = settings.frontLight ?? 80;
 
+  const adjustFontSize = (delta: number) => {
+    onUpdateSettings({
+      fontPointSize: Math.min(24, Math.max(11, settings.fontPointSize + delta)),
+    });
+  };
+
+  const adjustLineSpace = (delta: number) => {
+    const cur = LINE_HEIGHT_STEPS.indexOf(settings.lineHeightPercent);
+    const base = cur === -1 ? 2 : cur;
+    const next = Math.min(LINE_HEIGHT_STEPS.length - 1, Math.max(0, base + delta));
+    onUpdateSettings({ lineHeightPercent: LINE_HEIGHT_STEPS[next] });
+  };
+
+  const adjustFrontLight = (delta: number) => {
+    onUpdateSettings({
+      frontLight: Math.min(100, Math.max(0, frontLightValue + delta * 10)),
+    });
+  };
+
+  useButtonEvent(lastButtonEvent, (btn) => {
     if (modal === 'none') {
       if (btn === 'Back') {
         onExit();
@@ -373,8 +409,27 @@ export const ReaderActivity: React.FC<ReaderActivityProps> = ({
     }
 
     if (btn === 'Back') {
-      setModal(modal === 'menu' ? 'none' : 'menu');
+      setModal(modal === 'menu' || modal === 'quick-adjust' ? 'none' : 'menu');
       setMenuSel(0);
+      return;
+    }
+
+    if (modal === 'quick-adjust') {
+      if (btn === 'Up') {
+        setMenuSel((p) => (p - 1 + 4) % 4);
+      } else if (btn === 'Down') {
+        setMenuSel((p) => (p + 1) % 4);
+      } else if (btn === 'Left' || btn === 'Right' || btn === 'Confirm') {
+        const dir = btn === 'Left' ? -1 : 1;
+        if (menuSel === 0) adjustFontSize(dir);
+        else if (menuSel === 1) adjustLineSpace(dir);
+        else if (menuSel === 2) adjustFrontLight(dir);
+        else if (menuSel === 3) {
+          onUpdateSettings({
+            screenInverted: btn === 'Confirm' ? !settings.screenInverted : btn === 'Right',
+          });
+        }
+      }
       return;
     }
 
@@ -423,9 +478,9 @@ export const ReaderActivity: React.FC<ReaderActivityProps> = ({
       }
     } else if (modal === 'text-settings') {
       if (btn === 'Up') {
-        setMenuSel((p) => (p - 1 + 4) % 4);
+        setMenuSel((p) => (p - 1 + 5) % 5);
       } else if (btn === 'Down') {
-        setMenuSel((p) => (p + 1) % 4);
+        setMenuSel((p) => (p + 1) % 5);
       } else if (btn === 'Left' || btn === 'Right' || btn === 'Confirm') {
         const dir = btn === 'Left' ? -1 : 1;
         if (menuSel === 0) {
@@ -435,15 +490,12 @@ export const ReaderActivity: React.FC<ReaderActivityProps> = ({
             VIETNAMESE_FONT_OPTIONS.length;
           onUpdateSettings({ fontFamily: VIETNAMESE_FONT_OPTIONS[nextIdx].id });
         } else if (menuSel === 1) {
-          onUpdateSettings({
-            fontPointSize: Math.min(24, Math.max(11, settings.fontPointSize + dir)),
-          });
+          adjustFontSize(dir);
         } else if (menuSel === 2) {
-          const heights: CrossPointSettings['lineHeightPercent'][] = [110, 125, 145, 160, 175];
-          const idx =
-            (heights.indexOf(settings.lineHeightPercent) + dir + heights.length) % heights.length;
-          onUpdateSettings({ lineHeightPercent: heights[idx] });
+          adjustLineSpace(dir);
         } else if (menuSel === 3) {
+          adjustFrontLight(dir);
+        } else if (menuSel === 4) {
           onUpdateSettings({ screenInverted: !settings.screenInverted });
         }
       }
@@ -529,7 +581,27 @@ export const ReaderActivity: React.FC<ReaderActivityProps> = ({
           )}
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+          <button
+            type="button"
+            title="Adjust Font Size, Line Space, Dark Mode & Front Light"
+            onClick={() => {
+              setMenuSel(0);
+              setModal((m) => (m === 'quick-adjust' ? 'none' : 'quick-adjust'));
+            }}
+            style={{
+              border: '1px solid rgba(128,128,128,0.35)',
+              borderRadius: isMetalio ? 999 : 0,
+              background: modal === 'quick-adjust' ? 'var(--ink)' : 'transparent',
+              color: modal === 'quick-adjust' ? 'var(--paper)' : 'var(--ink)',
+              padding: '3px 8px',
+              fontSize: 11,
+              fontWeight: 800,
+              cursor: 'pointer',
+            }}
+          >
+            Aa ±
+          </button>
           <button
             type="button"
             onClick={() => {
@@ -557,13 +629,13 @@ export const ReaderActivity: React.FC<ReaderActivityProps> = ({
               borderRadius: isMetalio ? 999 : 0,
               background: currentPageBookmark ? '#0a84ff' : 'transparent',
               color: currentPageBookmark ? '#ffffff' : 'var(--ink)',
-              padding: '3px 9px',
+              padding: '3px 8px',
               fontSize: 11,
               fontWeight: 800,
               cursor: 'pointer',
             }}
           >
-            {currentPageBookmark ? '★ Bookmarked' : '☆ Bookmark'}
+            {currentPageBookmark ? '★ Saved' : '☆ Mark'}
           </button>
         </div>
       </div>
@@ -580,9 +652,13 @@ export const ReaderActivity: React.FC<ReaderActivityProps> = ({
         }}
         onMouseUp={() => {
           const sel = window.getSelection()?.toString() || '';
-          setSelectedText(sel);
+          setSelectedText((prev) => (prev === sel ? prev : sel));
         }}
         onClick={(e) => {
+          if (modal === 'quick-adjust') {
+            setModal('none');
+            return;
+          }
           if (modal !== 'none') return;
           if (highlightMode) return;
           const sel = window.getSelection()?.toString().trim();
@@ -657,7 +733,217 @@ export const ReaderActivity: React.FC<ReaderActivityProps> = ({
           </div>
         )}
 
-        {modal !== 'none' && modal !== 'toast' && (
+        {modal === 'quick-adjust' && (
+          <div
+            className="ios-glass-card"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              position: 'absolute',
+              top: 8,
+              left: 10,
+              right: 10,
+              background: 'var(--paper)',
+              border: '2px solid var(--ink)',
+              borderRadius: isMetalio ? 20 : 0,
+              padding: '10px 12px',
+              zIndex: 16,
+              fontFamily: '"Be Vietnam Pro", system-ui, sans-serif',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 8,
+              boxShadow: '0 12px 28px rgba(0,0,0,0.22)',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                borderBottom: '1px solid rgba(128,128,128,0.24)',
+                paddingBottom: 6,
+              }}
+            >
+              <span style={{ fontSize: 12.5, fontWeight: 800 }}>Reading Display &amp; Light</span>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuSel(0);
+                    setModal('text-settings');
+                  }}
+                  style={{
+                    border: '1px solid rgba(128,128,128,0.4)',
+                    borderRadius: isMetalio ? 999 : 0,
+                    background: 'transparent',
+                    color: 'var(--ink)',
+                    padding: '2px 8px',
+                    fontSize: 10.5,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Fonts
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setModal('none')}
+                  style={{
+                    border: '1px solid currentColor',
+                    borderRadius: isMetalio ? 999 : 0,
+                    background: 'var(--ink)',
+                    color: 'var(--paper)',
+                    padding: '2px 9px',
+                    fontSize: 10.5,
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Done
+                </button>
+              </div>
+            </div>
+
+            {[
+              {
+                label: 'Font Size',
+                icon: 'Aa',
+                value: `${settings.fontPointSize} pt`,
+                onMinus: () => adjustFontSize(-1),
+                onPlus: () => adjustFontSize(1),
+                disableMinus: settings.fontPointSize <= 11,
+                disablePlus: settings.fontPointSize >= 24,
+              },
+              {
+                label: 'Line Space',
+                icon: '≡',
+                value: `${settings.lineHeightPercent}%`,
+                onMinus: () => adjustLineSpace(-1),
+                onPlus: () => adjustLineSpace(1),
+                disableMinus: settings.lineHeightPercent <= LINE_HEIGHT_STEPS[0],
+                disablePlus: settings.lineHeightPercent >= LINE_HEIGHT_STEPS[LINE_HEIGHT_STEPS.length - 1],
+              },
+              {
+                label: 'Front Light',
+                icon: '☀',
+                value: `${frontLightValue}%`,
+                onMinus: () => adjustFrontLight(-1),
+                onPlus: () => adjustFrontLight(1),
+                disableMinus: frontLightValue <= 0,
+                disablePlus: frontLightValue >= 100,
+              },
+              {
+                label: 'Dark / Night',
+                icon: settings.screenInverted ? '☾' : '☼',
+                value: settings.screenInverted ? 'Night ON' : 'Day Light',
+                onMinus: () => onUpdateSettings({ screenInverted: false }),
+                onPlus: () => onUpdateSettings({ screenInverted: true }),
+                onToggle: () => onUpdateSettings({ screenInverted: !settings.screenInverted }),
+                disableMinus: !settings.screenInverted,
+                disablePlus: settings.screenInverted,
+              },
+            ].map((row, idx) => (
+              <div
+                key={row.label}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 8,
+                  padding: '4px 6px',
+                  borderRadius: isMetalio ? 12 : 0,
+                  background: menuSel === idx ? 'rgba(10, 132, 255, 0.12)' : 'transparent',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, fontWeight: 700 }}>
+                  <span style={{ width: 20, textAlign: 'center', opacity: 0.8 }}>{row.icon}</span>
+                  <span>{row.label}</span>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <button
+                    type="button"
+                    aria-label={`Decrease ${row.label}`}
+                    disabled={row.disableMinus}
+                    onClick={() => {
+                      setMenuSel(idx);
+                      row.onMinus();
+                    }}
+                    style={{
+                      width: 28,
+                      height: 26,
+                      borderRadius: isMetalio ? 999 : 0,
+                      border: '1.5px solid var(--ink)',
+                      background: 'transparent',
+                      color: 'var(--ink)',
+                      fontSize: 15,
+                      fontWeight: 900,
+                      lineHeight: 1,
+                      display: 'grid',
+                      placeItems: 'center',
+                      cursor: row.disableMinus ? 'default' : 'pointer',
+                      opacity: row.disableMinus ? 0.32 : 1,
+                      padding: 0,
+                    }}
+                  >
+                    −
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuSel(idx);
+                      row.onToggle?.();
+                    }}
+                    style={{
+                      minWidth: 74,
+                      textAlign: 'center',
+                      border: 'none',
+                      background: 'rgba(128,128,128,0.14)',
+                      color: 'var(--ink)',
+                      borderRadius: isMetalio ? 999 : 0,
+                      padding: '4px 8px',
+                      fontSize: 11.5,
+                      fontWeight: 800,
+                      cursor: row.onToggle ? 'pointer' : 'default',
+                    }}
+                  >
+                    {row.value}
+                  </button>
+
+                  <button
+                    type="button"
+                    aria-label={`Increase ${row.label}`}
+                    disabled={row.disablePlus}
+                    onClick={() => {
+                      setMenuSel(idx);
+                      row.onPlus();
+                    }}
+                    style={{
+                      width: 28,
+                      height: 26,
+                      borderRadius: isMetalio ? 999 : 0,
+                      border: '1.5px solid var(--ink)',
+                      background: 'var(--ink)',
+                      color: 'var(--paper)',
+                      fontSize: 15,
+                      fontWeight: 900,
+                      lineHeight: 1,
+                      display: 'grid',
+                      placeItems: 'center',
+                      cursor: row.disablePlus ? 'default' : 'pointer',
+                      opacity: row.disablePlus ? 0.32 : 1,
+                      padding: 0,
+                    }}
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {modal !== 'none' && modal !== 'toast' && modal !== 'quick-adjust' && (
           <div
             className="ios-glass-card"
             onClick={(e) => e.stopPropagation()}
@@ -940,36 +1226,210 @@ export const ReaderActivity: React.FC<ReaderActivityProps> = ({
                   <div
                     className="cm-row"
                     data-selected={menuSel === 1}
-                    onClick={() =>
-                      onUpdateSettings({
-                        fontPointSize: settings.fontPointSize >= 24 ? 11 : settings.fontPointSize + 1,
-                      })
-                    }
+                    onClick={() => setMenuSel(1)}
                   >
                     <span className="cm-row-title">Font Size</span>
-                    <span className="cm-pill">{settings.fontPointSize} pt</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <button
+                        type="button"
+                        aria-label="Decrease Font Size"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          adjustFontSize(-1);
+                        }}
+                        style={{
+                          width: 26,
+                          height: 24,
+                          borderRadius: 999,
+                          border: '1.5px solid currentColor',
+                          background: 'transparent',
+                          color: 'inherit',
+                          fontWeight: 900,
+                          cursor: 'pointer',
+                          padding: 0,
+                        }}
+                      >
+                        −
+                      </button>
+                      <span className="cm-pill">{settings.fontPointSize} pt</span>
+                      <button
+                        type="button"
+                        aria-label="Increase Font Size"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          adjustFontSize(1);
+                        }}
+                        style={{
+                          width: 26,
+                          height: 24,
+                          borderRadius: 999,
+                          border: '1.5px solid currentColor',
+                          background: 'transparent',
+                          color: 'inherit',
+                          fontWeight: 900,
+                          cursor: 'pointer',
+                          padding: 0,
+                        }}
+                      >
+                        +
+                      </button>
+                    </div>
                   </div>
                   <div
                     className="cm-row"
                     data-selected={menuSel === 2}
-                    onClick={() => {
-                      const heights: CrossPointSettings['lineHeightPercent'][] = [110, 125, 145, 160, 175];
-                      onUpdateSettings({
-                        lineHeightPercent:
-                          heights[(heights.indexOf(settings.lineHeightPercent) + 1) % heights.length],
-                      });
-                    }}
+                    onClick={() => setMenuSel(2)}
                   >
                     <span className="cm-row-title">Line Spacing</span>
-                    <span className="cm-pill">{settings.lineHeightPercent}%</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <button
+                        type="button"
+                        aria-label="Decrease Line Spacing"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          adjustLineSpace(-1);
+                        }}
+                        style={{
+                          width: 26,
+                          height: 24,
+                          borderRadius: 999,
+                          border: '1.5px solid currentColor',
+                          background: 'transparent',
+                          color: 'inherit',
+                          fontWeight: 900,
+                          cursor: 'pointer',
+                          padding: 0,
+                        }}
+                      >
+                        −
+                      </button>
+                      <span className="cm-pill">{settings.lineHeightPercent}%</span>
+                      <button
+                        type="button"
+                        aria-label="Increase Line Spacing"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          adjustLineSpace(1);
+                        }}
+                        style={{
+                          width: 26,
+                          height: 24,
+                          borderRadius: 999,
+                          border: '1.5px solid currentColor',
+                          background: 'transparent',
+                          color: 'inherit',
+                          fontWeight: 900,
+                          cursor: 'pointer',
+                          padding: 0,
+                        }}
+                      >
+                        +
+                      </button>
+                    </div>
                   </div>
                   <div
                     className="cm-row"
                     data-selected={menuSel === 3}
+                    onClick={() => setMenuSel(3)}
+                  >
+                    <span className="cm-row-title">Front Light</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <button
+                        type="button"
+                        aria-label="Decrease Front Light"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          adjustFrontLight(-1);
+                        }}
+                        style={{
+                          width: 26,
+                          height: 24,
+                          borderRadius: 999,
+                          border: '1.5px solid currentColor',
+                          background: 'transparent',
+                          color: 'inherit',
+                          fontWeight: 900,
+                          cursor: 'pointer',
+                          padding: 0,
+                        }}
+                      >
+                        −
+                      </button>
+                      <span className="cm-pill">{frontLightValue}%</span>
+                      <button
+                        type="button"
+                        aria-label="Increase Front Light"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          adjustFrontLight(1);
+                        }}
+                        style={{
+                          width: 26,
+                          height: 24,
+                          borderRadius: 999,
+                          border: '1.5px solid currentColor',
+                          background: 'transparent',
+                          color: 'inherit',
+                          fontWeight: 900,
+                          cursor: 'pointer',
+                          padding: 0,
+                        }}
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                  <div
+                    className="cm-row"
+                    data-selected={menuSel === 4}
                     onClick={() => onUpdateSettings({ screenInverted: !settings.screenInverted })}
                   >
                     <span className="cm-row-title">Dark / Night Mode</span>
-                    <span className="cm-pill">{settings.screenInverted ? 'ON' : 'OFF'}</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <button
+                        type="button"
+                        aria-label="Switch to Day Mode"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onUpdateSettings({ screenInverted: false });
+                        }}
+                        style={{
+                          width: 26,
+                          height: 24,
+                          borderRadius: 999,
+                          border: '1.5px solid currentColor',
+                          background: 'transparent',
+                          color: 'inherit',
+                          fontWeight: 900,
+                          cursor: 'pointer',
+                          padding: 0,
+                        }}
+                      >
+                        −
+                      </button>
+                      <span className="cm-pill">{settings.screenInverted ? 'ON' : 'OFF'}</span>
+                      <button
+                        type="button"
+                        aria-label="Switch to Dark Night Mode"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onUpdateSettings({ screenInverted: true });
+                        }}
+                        style={{
+                          width: 26,
+                          height: 24,
+                          borderRadius: 999,
+                          border: '1.5px solid currentColor',
+                          background: 'transparent',
+                          color: 'inherit',
+                          fontWeight: 900,
+                          cursor: 'pointer',
+                          padding: 0,
+                        }}
+                      >
+                        +
+                      </button>
+                    </div>
                   </div>
                 </>
               )}

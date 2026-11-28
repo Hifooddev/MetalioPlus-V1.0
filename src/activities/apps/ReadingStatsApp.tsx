@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ButtonHints, PageHeader, StatusBar } from '../../components/EInkChrome';
 import { ClippingEntry, CrossPointSettings, LogicalButton, ReadingStatsState } from '../../types';
 import { dateKeyFor } from '../../utils/storage';
+import { useButtonEvent } from '../../utils/useButtonEvent';
 
 interface ReadingStatsAppProps {
   settings: CrossPointSettings;
@@ -33,16 +34,14 @@ export const ReadingStatsApp: React.FC<ReadingStatsAppProps> = ({
 }) => {
   const [tab, setTab] = useState<StatsTab>('overview');
 
-  useEffect(() => {
-    if (!lastButtonEvent) return;
-    const { btn } = lastButtonEvent;
+  useButtonEvent(lastButtonEvent, (btn) => {
     if (btn === 'Back') onBack();
     else if (btn === 'Left' || btn === 'Up') {
       setTab((t) => TABS[(TABS.indexOf(t) - 1 + TABS.length) % TABS.length]);
     } else if (btn === 'Right' || btn === 'Down' || btn === 'Confirm') {
       setTab((t) => TABS[(TABS.indexOf(t) + 1) % TABS.length]);
     }
-  }, [lastButtonEvent, onBack]);
+  });
 
   const summary = useMemo(() => {
     const todayKey = dateKeyFor();

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { ButtonHints, PageHeader, StatusBar } from '../components/EInkChrome';
 import {
   ActivityId,
@@ -8,6 +8,7 @@ import {
   VirtualBook,
 } from '../types';
 import { computeChineseAlmanac } from '../utils/almanac';
+import { useButtonEvent } from '../utils/useButtonEvent';
 
 interface HomeActivityProps {
   settings: CrossPointSettings;
@@ -76,9 +77,7 @@ export const HomeActivity: React.FC<HomeActivityProps> = ({
     [onEnterDeepSleep, onNavigate]
   );
 
-  useEffect(() => {
-    if (!lastButtonEvent) return;
-    const { btn } = lastButtonEvent;
+  useButtonEvent(lastButtonEvent, (btn) => {
     if (btn === 'Up' || btn === 'Left') {
       setSelected((prev) => (prev - 1 + totalSlots) % totalSlots);
     } else if (btn === 'Down' || btn === 'Right') {
@@ -92,14 +91,14 @@ export const HomeActivity: React.FC<HomeActivityProps> = ({
         if (item) activateTarget(item.target);
       }
     }
-  }, [lastButtonEvent, totalSlots, selected, recentBook, onOpenBook, activateTarget]);
+  });
 
   const isMetalio = settings.uiTheme === 'metalioplus';
   const isInx = settings.uiTheme === 'inx';
 
   return (
     <>
-      <StatusBar settings={settings} leftLabel="MetalioPlus V1.0" />
+      <StatusBar settings={settings} leftLabel="Home" />
       {!isMetalio && (
         <PageHeader
           title="CrossMux"

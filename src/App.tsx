@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { OnScreenVolumeOverlay, ScreenVolumeContext } from './components/EInkChrome';
 import { AppsMenuActivity } from './activities/AppsMenuActivity';
 import { FileTransferActivity } from './activities/FileTransferActivity';
 import { HomeActivity } from './activities/HomeActivity';
@@ -80,6 +81,7 @@ export const App: React.FC = () => {
   const [preSleepActivity, setPreSleepActivity] = useState<ActivityId>('home');
   const [activeBookId, setActiveBookId] = useState<string>('builtin-truyen-kieu');
   const [flashing, setFlashing] = useState(false);
+  const [volumeOpen, setVolumeOpen] = useState(false);
   const [lastButtonEvent, setLastButtonEvent] = useState<{ btn: LogicalButton; seq: number } | null>(
     null
   );
@@ -105,13 +107,14 @@ export const App: React.FC = () => {
     });
   }, []);
 
+  const lastLayoutRef = useRef<{ w: number; h: number; scale: number }>({ w: 0, h: 0, scale: 0 });
+
   const syncScale = useCallback(() => {
     const viewport = viewportRef.current;
     const frame = frameRef.current;
     const sizer = sizerRef.current;
     if (!viewport || !frame || !sizer) return;
 
-    frame.style.transform = 'none';
     const natW = frame.offsetWidth;
     const natH = frame.offsetHeight;
     if (!natW || !natH) return;
@@ -120,22 +123,31 @@ export const App: React.FC = () => {
       (viewport.clientHeight - 44) / natH,
       1
     );
-    const clamped = Math.max(scale, 0.15);
+    const clamped = Math.round(Math.max(scale, 0.15) * 1000) / 1000;
+    const prev = lastLayoutRef.current;
+    if (prev.w === natW && prev.h === natH && prev.scale === clamped) return;
+    lastLayoutRef.current = { w: natW, h: natH, scale: clamped };
     frame.style.transform = `scale(${clamped})`;
-    sizer.style.width = `${natW * clamped}px`;
-    sizer.style.height = `${natH * clamped}px`;
+    sizer.style.width = `${Math.round(natW * clamped)}px`;
+    sizer.style.height = `${Math.round(natH * clamped)}px`;
   }, []);
 
   useLayoutEffect(() => {
     syncScale();
     const vp = viewportRef.current;
     if (!vp) return;
-    const ro = new ResizeObserver(syncScale);
+    let rafId = 0;
+    const scheduleSync = () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(syncScale);
+    };
+    const ro = new ResizeObserver(scheduleSync);
     ro.observe(vp);
-    window.addEventListener('resize', syncScale);
+    window.addEventListener('resize', scheduleSync);
     return () => {
+      if (rafId) cancelAnimationFrame(rafId);
       ro.disconnect();
-      window.removeEventListener('resize', syncScale);
+      window.removeEventListener('resize', scheduleSync);
     };
   }, [syncScale, device, settings.orientation, canvasWidth, canvasHeight]);
 
@@ -187,8 +199,13 @@ export const App: React.FC = () => {
 
   const dispatchButton = useCallback(
     (btn: LogicalButton) => {
-      playFeedbackSound(btn === 'Confirm' ? 'select' : 'tap', settings.soundFeedback);
+      playFeedbackSound(
+        btn === 'Confirm' ? 'select' : 'tap',
+        settings.soundFeedback,
+        settings.volumeLevel
+      );
       if (btn === 'Power') {
+        setVolumeOpen(false);
         toggleSleep();
         return;
       }
@@ -199,7 +216,7 @@ export const App: React.FC = () => {
       seqRef.current += 1;
       setLastButtonEvent({ btn, seq: seqRef.current });
     },
-    [activity, settings.soundFeedback, toggleSleep]
+    [activity, settings.soundFeedback, settings.volumeLevel, toggleSleep]
   );
 
   const pressFrontHardware = (slotIdx: 0 | 1 | 2 | 3) => {
@@ -416,7 +433,7 @@ export const App: React.FC = () => {
             MP
           </div>
           <div>
-            <p>MetalioPlus V1.0 · Vietnamese &amp; Deep Sleep Edition</p>
+            <p>E-Ink Simulator · Vietnamese &amp; Deep Sleep Edition</p>
             <h1>CrossMux Interactive Simulator</h1>
           </div>
         </div>
@@ -721,7 +738,25 @@ export const App: React.FC = () => {
                 data-inverted={String(settings.screenInverted)}
                 className={flashing ? 'eink-flash' : ''}
               >
-                <div className="screen-safe-inner">
+              <ScreenVolumeContext.Provider
+                value={{
+                  volumeOpen: activity !== 'sleep' && volumeOpen,
+                  toggleVolume: () => setVolumeOpen((v) => !v),
+                  closeVolume: () => setVolumeOpen(false),
+                }}
+              >
+                <div
+                  className="screen-safe-inner"
+                  style={{
+                    filter: `brightness(${(0.5 + ((settings.frontLight ?? 80) / 100) * 0.6).toFixed(2)})`,
+                  }}
+                >
+                  {activity !== 'sleep' && (
+                    <OnScreenVolumeOverlay
+                      settings={settings}
+                      onUpdateSettings={updateSettings}
+                    />
+                  )}
                   {activity === 'sleep' && (
                     <SleepScreen
                       settings={settings}
@@ -788,6 +823,7 @@ export const App: React.FC = () => {
                       progressMap={progressMap}
                       lastButtonEvent={lastButtonEvent}
                       onButton={dispatchButton}
+                      onUpdateSettings={updateSettings}
                       onOpenBook={openBook}
                       onDeleteBook={handleDeleteBook}
                       onGoTransfer={() => navigate('transfer')}
@@ -809,6 +845,9 @@ export const App: React.FC = () => {
                   {activity === 'settings' && (
                     <SettingsActivity
                       settings={settings}
+                      deviceProfile={profile}
+                      canvasWidth={canvasWidth}
+                      canvasHeight={canvasHeight}
                       slideshowImages={slideshowImages}
                       lastButtonEvent={lastButtonEvent}
                       onButton={dispatchButton}
@@ -904,6 +943,7 @@ export const App: React.FC = () => {
                     />
                   )}
                 </div>
+              </ScreenVolumeContext.Provider>
               </div>
 
               <div className="front-controls" aria-label="Four remappable front controls">

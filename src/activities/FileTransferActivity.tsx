@@ -1,7 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { ButtonHints, PageHeader, StatusBar } from '../components/EInkChrome';
 import { CrossPointSettings, LogicalButton, VirtualBook } from '../types';
 import { parseUploadedBook } from '../data/books';
+import { useButtonEvent } from '../utils/useButtonEvent';
 
 interface FileTransferActivityProps {
   settings: CrossPointSettings;
@@ -25,14 +26,13 @@ export const FileTransferActivity: React.FC<FileTransferActivityProps> = ({
   const [lastUploaded, setLastUploaded] = useState<VirtualBook | null>(null);
   const [dragging, setDragging] = useState(false);
 
-  useEffect(() => {
-    if (!lastButtonEvent) return;
-    if (lastButtonEvent.btn === 'Back') onBack();
-    else if (lastButtonEvent.btn === 'Confirm') {
+  useButtonEvent(lastButtonEvent, (btn) => {
+    if (btn === 'Back') onBack();
+    else if (btn === 'Confirm') {
       if (lastUploaded) onOpenBook(lastUploaded.id);
       else inputRef.current?.click();
     }
-  }, [lastButtonEvent, lastUploaded, onBack, onOpenBook]);
+  });
 
   const handleFiles = async (files: FileList | null) => {
     if (!files || files.length === 0) return;

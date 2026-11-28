@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { ButtonHints, PageHeader, StatusBar } from '../../components/EInkChrome';
 import { CrossPointSettings, LogicalButton } from '../../types';
+import { useButtonEvent } from '../../utils/useButtonEvent';
 
 interface UglyAvatarAppProps {
   settings: CrossPointSettings;
@@ -51,17 +52,12 @@ export const UglyAvatarApp: React.FC<UglyAvatarAppProps> = ({
     setSeed(Math.floor(Math.random() * 99999));
   }, []);
 
-  useEffect(() => {
-    if (!lastButtonEvent) return;
-    if (lastButtonEvent.btn === 'Back') onBack();
-    else if (
-      lastButtonEvent.btn === 'Confirm' ||
-      lastButtonEvent.btn === 'Left' ||
-      lastButtonEvent.btn === 'Right'
-    ) {
+  useButtonEvent(lastButtonEvent, (btn) => {
+    if (btn === 'Back') onBack();
+    else if (btn === 'Confirm' || btn === 'Left' || btn === 'Right') {
       regenerate();
     }
-  }, [lastButtonEvent, onBack, regenerate]);
+  });
 
   const av = makeAvatar(seed);
 

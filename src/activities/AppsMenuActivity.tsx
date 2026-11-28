@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ButtonHints, PageHeader, StatusBar } from '../components/EInkChrome';
 import { ActivityId, AppId, CrossPointSettings, LogicalButton } from '../types';
+import { useButtonEvent } from '../utils/useButtonEvent';
 
 interface AppsMenuActivityProps {
   settings: CrossPointSettings;
@@ -45,9 +46,7 @@ export const AppsMenuActivity: React.FC<AppsMenuActivityProps> = ({
   );
   const [selected, setSelected] = useState(0);
 
-  useEffect(() => {
-    if (!lastButtonEvent) return;
-    const { btn } = lastButtonEvent;
+  useButtonEvent(lastButtonEvent, (btn) => {
     if (btn === 'Back') onBack();
     else if (btn === 'Up' || btn === 'Left') {
       setSelected((p) => (p - 1 + visibleApps.length) % Math.max(1, visibleApps.length));
@@ -56,7 +55,7 @@ export const AppsMenuActivity: React.FC<AppsMenuActivityProps> = ({
     } else if (btn === 'Confirm' && visibleApps[selected]) {
       onNavigate(visibleApps[selected].target);
     }
-  }, [lastButtonEvent, visibleApps, selected, onBack, onNavigate]);
+  });
 
   const isMetalio = settings.uiTheme === 'metalioplus';
   const useGrid = isMetalio || (settings.uiTheme === 'inx' && settings.inxAppsLayout === 'icons');

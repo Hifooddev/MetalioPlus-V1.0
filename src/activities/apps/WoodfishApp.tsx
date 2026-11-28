@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { ButtonHints, PageHeader, StatusBar } from '../../components/EInkChrome';
 import { CrossPointSettings, LogicalButton } from '../../types';
 import { playFeedbackSound } from '../../utils/sound';
 import { loadWoodfishCount, saveWoodfishCount } from '../../utils/storage';
+import { useButtonEvent } from '../../utils/useButtonEvent';
 
 interface WoodfishAppProps {
   settings: CrossPointSettings;
@@ -27,18 +28,20 @@ export const WoodfishApp: React.FC<WoodfishAppProps> = ({
       return next;
     });
     setKnocking(true);
-    playFeedbackSound('tap', settings.soundFeedback === 'off' ? 'low' : settings.soundFeedback);
+    playFeedbackSound(
+      'tap',
+      settings.soundFeedback === 'off' ? 'low' : settings.soundFeedback,
+      settings.volumeLevel
+    );
     window.setTimeout(() => setKnocking(false), 180);
-  }, [settings.soundFeedback]);
+  }, [settings.soundFeedback, settings.volumeLevel]);
 
-  useEffect(() => {
-    if (!lastButtonEvent) return;
-    const { btn } = lastButtonEvent;
+  useButtonEvent(lastButtonEvent, (btn) => {
     if (btn === 'Back') onBack();
     else if (btn === 'Confirm' || btn === 'Left' || btn === 'Right' || btn === 'Up' || btn === 'Down') {
       knock();
     }
-  }, [lastButtonEvent, onBack, knock]);
+  });
 
   return (
     <>
