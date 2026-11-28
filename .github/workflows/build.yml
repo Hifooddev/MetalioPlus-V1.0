@@ -23,9 +23,7 @@ jobs:
           python-version: '3.11'
 
       - name: Install dependencies
-        run: |
-          pip install -U platformio
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+        run: pip install --break-system-packages -U platformio
 
       - name: Compile Firmware
         run: pio run -e metalio_eink4_plus
