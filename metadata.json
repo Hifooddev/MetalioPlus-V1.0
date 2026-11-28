@@ -1,0 +1,5 @@
+{
+  "name": "crossmux",
+  "description": "CrossMux ESP32 e-ink reader firmware interactive web simulator and virtual device workbench.",
+  "requestFramePermissions": []
+}
