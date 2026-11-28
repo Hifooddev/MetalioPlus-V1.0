@@ -15,7 +15,7 @@ jobs:
       - name: Download freeink-sdk
         run: |
           rm -rf freeink-sdk
-          git clone --depth 1 https://github.com/0x1abin/freeink-sdk.git freeink-sdk
+          git clone --depth 1 URL_FREEINK_SDK freeink-sdk
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -31,8 +31,7 @@ jobs:
           if [ ! -f freeink-sdk/libs/display/epdiy/library.json ]; then
             printf '{"name":"epdiy","version":"1.0.0"}\n' > freeink-sdk/libs/display/epdiy/library.json
           fi
-          pio run -e metalio_eink4_plus- name: Compile Firmware
-        run: pio run -e metalio_eink4_plus
+          pio run -e metalio_eink4_plus
 
       - name: Upload Firmware Artifacts
         uses: actions/upload-artifact@v4
