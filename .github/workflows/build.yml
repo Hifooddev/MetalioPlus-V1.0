@@ -26,6 +26,12 @@ jobs:
         run: pip install --break-system-packages -U platformio
 
       - name: Compile Firmware
+        run: |
+          mkdir -p freeink-sdk/libs/display/epdiy
+          if [ ! -f freeink-sdk/libs/display/epdiy/library.json ]; then
+            printf '{"name":"epdiy","version":"1.0.0"}\n' > freeink-sdk/libs/display/epdiy/library.json
+          fi
+          pio run -e metalio_eink4_plus- name: Compile Firmware
         run: pio run -e metalio_eink4_plus
 
       - name: Upload Firmware Artifacts
