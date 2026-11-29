@@ -31,6 +31,23 @@ jobs:
           if [ ! -f freeink-sdk/libs/display/epdiy/library.json ]; then
             printf '{"name":"epdiy","version":"1.0.0"}\n' > freeink-sdk/libs/display/epdiy/library.json
           fi
+          if [ ! -f freeink-sdk/libs/display/epdiy/epd_board.h ]; then
+            cat << 'EOF' > freeink-sdk/libs/display/epdiy/epd_board.h
+#pragma once
+#include <stdint.h>
+#include <stddef.h>
+typedef struct {
+    void (*init)(void);
+    void (*deinit)(void);
+    void (*set_vcom)(uint16_t);
+    void (*power_on)(void);
+    void (*power_off)(void);
+    bool (*is_idle)(void);
+} EpdBoard_t;
+
+static inline const EpdBoard_t *epd_board_get_board(void) { return NULL; }
+EOF
+          fi
           pio run -e metalio_eink4_plus
 
       - name: Upload Firmware Artifacts
