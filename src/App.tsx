@@ -37,6 +37,7 @@ import {
   VirtualBook,
 } from './types';
 import { playFeedbackSound } from './utils/sound';
+import { downloadGithubSyncPackage } from './utils/exportGithubZip';
 import {
   dateKeyFor,
   DEFAULT_SETTINGS,
@@ -82,6 +83,7 @@ export const App: React.FC = () => {
   const [activeBookId, setActiveBookId] = useState<string>('builtin-truyen-kieu');
   const [flashing, setFlashing] = useState(false);
   const [volumeOpen, setVolumeOpen] = useState(false);
+  const [exportingZip, setExportingZip] = useState(false);
   const [lastButtonEvent, setLastButtonEvent] = useState<{ btn: LogicalButton; seq: number } | null>(
     null
   );
@@ -657,6 +659,22 @@ export const App: React.FC = () => {
               <button type="button" className="action-btn" onClick={() => navigate('home')}>
                 <span>Go to MetalioPlus Home</span>
                 <span>HOME</span>
+              </button>
+              <button
+                type="button"
+                className="action-btn"
+                disabled={exportingZip}
+                onClick={async () => {
+                  setExportingZip(true);
+                  try {
+                    await downloadGithubSyncPackage();
+                  } finally {
+                    setExportingZip(false);
+                  }
+                }}
+              >
+                <span>{exportingZip ? 'Packing GitHub ZIP…' : 'Export GitHub Sync Package (.zip)'}</span>
+                <span>ZIP</span>
               </button>
               <button
                 type="button"
